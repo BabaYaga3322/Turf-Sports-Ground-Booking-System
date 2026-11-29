@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "name": "Green Arena FIFA Turf",
+    "location": "Uttara, Sector 7",
+    "sport_type": "Football (7v7)",
+    "price_per_hour": 2500,
+    "description": "FIFA standard artificial grass with floodlights and changing room."
+  },
+  {
+    "id": 2,
+    "name": "Strike Zone Box Cricket",
+    "location": "Mirpur 10",
+    "sport_type": "Cricket (Box)",
+    "price_per_hour": 2000,
+    "description": "Indoor box cricket arena with high net and practice bowling machine."
+  },
+  {
+    "id": 3,
+    "name": "KickOff Rooftop Arena",
+    "location": "Dhanmondi 27",
+    "sport_type": "Football (5v5)",
+    "price_per_hour": 1800,
+    "description": "Open rooftop turf with floodlights and lounge area."
+  }
+]

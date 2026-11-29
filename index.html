@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TurfZone JSON - Turf Booking System (No Database)</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">⚽ Turf<span>Zone</span></div>
+        
+    </header>
+
+    <main class="wrapper">
+        <section class="card">
+            <h1>Turf & Sports Ground Booking</h1>
+
+            <div class="grid-2">
+                <div class="field">
+                    <label for="turfSelect">Select Turf</label>
+                    <select id="turfSelect" onchange="refreshDashboard()"></select>
+                </div>
+                <div class="field">
+                    <label for="dateSelect">Select Date</label>
+                    <input type="date" id="dateSelect" onchange="refreshDashboard()">
+                </div>
+            </div>
+
+            <div id="turfInfo" class="turf-banner"></div>
+
+            <div class="grid-2" style="margin-top: 16px;">
+                <div class="field">
+                    <label for="playerName">Player / Team Captain Name</label>
+                    <input type="text" id="playerName" placeholder="e.g. Ishaan Hasan">
+                </div>
+                <div class="field">
+                    <label for="playerPhone">Phone Number</label>
+                    <input type="text" id="playerPhone" placeholder="e.g. 017XXXXXXXX">
+                </div>
+            </div>
+
+            <h2 class="section-title">Live Time Slots</h2>
+            <div id="slotsContainer" class="slots-grid"></div>
+        </section>
+
+        <section class="card">
+            <h2 class="section-title">Booked Slots Log (data/bookings.json)</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Player</th>
+                            <th>Phone</th>
+                            <th>Turf</th>
+                            <th>Date</th>
+                            <th>Slot</th>
+                            <th>Fee</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bookingsBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div id="toast" class="toast"></div>
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
