@@ -1,0 +1,3 @@
+config/smtp.php
+data/users.json
+data/verification_tokens.json

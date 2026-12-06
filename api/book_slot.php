@@ -1,78 +1,85 @@
 <?php
-header('Content-Type: application/json');
-
-$input = json_decode(file_get_contents('php://input'), true);
-if (!$input) {
-    $input = $_POST;
+require __DIR__ . '/common.php';
+$u = require_login();
+if ($u['role'] !== 'user') {
+    respond(['status' => 'error', 'message' => 'Only registered player accounts can book slots.'], 403);
 }
 
-$player_name = trim($input['player_name'] ?? '');
-$phone = trim($input['phone'] ?? '');
-$turf_id = intval($input['turf_id'] ?? 0);
-$slot_id = intval($input['slot_id'] ?? 0);
-$booking_date = trim($input['booking_date'] ?? '');
+$in = input_data();
+$name = clean($in['player_name'] ?? $u['name']);
+$phone = clean($in['phone'] ?? $u['phone']);
+$tid = (int)($in['turf_id'] ?? 0);
+$sid = (int)($in['slot_id'] ?? 0);
+$date = clean($in['booking_date'] ?? '');
 
-if (!$player_name || !$phone || !$turf_id || !$slot_id || !$booking_date) {
-    echo json_encode(["status" => "error", "message" => "All booking fields are required."]);
-    exit;
+if (!$name || !$phone || !$tid || !$sid || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || $date < date('Y-m-d')) {
+    respond(['status' => 'error', 'message' => 'Please provide valid booking details and a valid date.'], 422);
 }
 
-$turfsFile = '../data/turfs.json';
-$slotsFile = '../data/slots.json';
-$bookingsFile = '../data/bookings.json';
+$turfs = read_json('turfs.json');
+$slots = read_json('slots.json');
+$bookings = read_json('bookings.json');
 
-$turfs = json_decode(file_get_contents($turfsFile), true) ?: [];
-$slots = json_decode(file_get_contents($slotsFile), true) ?: [];
-$bookings = file_exists($bookingsFile) ? (json_decode(file_get_contents($bookingsFile), true) ?: []) : [];
+$turf = null;
+$slot = null;
+foreach ($turfs as $t) if ((int)$t['id'] === $tid) $turf = $t;
+foreach ($slots as $s) if ((int)$s['id'] === $sid) $slot = $s;
 
-$selectedTurf = null;
-foreach ($turfs as $t) {
-    if ($t['id'] == $turf_id) {
-        $selectedTurf = $t;
-        break;
-    }
+if (!$turf || !$slot) {
+    respond(['status' => 'error', 'message' => 'Invalid turf or time slot.'], 404);
 }
 
-$selectedSlot = null;
-foreach ($slots as $s) {
-    if ($s['id'] == $slot_id) {
-        $selectedSlot = $s;
-        break;
-    }
-}
-
-if (!$selectedTurf || !$selectedSlot) {
-    echo json_encode(["status" => "error", "message" => "Invalid turf or slot selected."]);
-    exit;
-}
-
+$cap = max(1, (int)($slot['max_capacity'] ?? 1));
+$bookedCount = 0;
 foreach ($bookings as $b) {
-    if ($b['turf_id'] == $turf_id && $b['slot_id'] == $slot_id && $b['booking_date'] === $booking_date && $b['status'] === 'Confirmed') {
-        echo json_encode(["status" => "error", "message" => "This slot is already booked for the selected date!"]);
-        exit;
+    if ((int)$b['turf_id'] === $tid && (int)$b['slot_id'] === $sid && $b['booking_date'] === $date && $b['status'] === 'Confirmed') {
+        $bookedCount++;
     }
 }
 
-$newBooking = [
-    "id" => count($bookings) > 0 ? (max(array_column($bookings, 'id')) + 1) : 101,
-    "player_name" => htmlspecialchars($player_name),
-    "phone" => htmlspecialchars($phone),
-    "turf_id" => $turf_id,
-    "turf_name" => $selectedTurf['name'],
-    "slot_id" => $slot_id,
-    "slot_label" => $selectedSlot['slot_label'],
-    "booking_date" => $booking_date,
-    "price" => $selectedTurf['price_per_hour'],
-    "status" => "Confirmed",
-    "created_at" => date('Y-m-d H:i:s')
+if ($bookedCount >= $cap) {
+    respond(['status' => 'error', 'message' => 'All available booking spots for this time slot are full!'], 409);
+}
+
+$id = count($bookings) ? max(array_column($bookings, 'id')) + 1 : 101;
+$new = [
+    'id' => $id,
+    'user_id' => $u['id'],
+    'player_name' => $name,
+    'phone' => $phone,
+    'email' => $u['email'],
+    'turf_id' => $tid,
+    'turf_name' => $turf['name'],
+    'slot_id' => $sid,
+    'slot_label' => $slot['slot_label'],
+    'booking_date' => $date,
+    'price' => (float)$turf['price_per_hour'],
+    'status' => 'Confirmed',
+    'created_at' => date('Y-m-d H:i:s')
 ];
+$bookings[] = $new;
+write_json('bookings.json', $bookings);
 
-$bookings[] = $newBooking;
-file_put_contents($bookingsFile, json_encode($bookings, JSON_PRETTY_PRINT));
+$mailSent = false;
+if (brevo_is_configured()) {
+    $html = '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;background:#0a1220;color:#f1f5f9;padding:24px;border-radius:14px">'
+          . '<h2 style="color:#34d399;margin-top:0">⚽ Booking Confirmed #' . $id . '</h2>'
+          . '<p><b>Player:</b> ' . htmlspecialchars($name) . ' (' . htmlspecialchars($phone) . ')</p>'
+          . '<p><b>Turf:</b> ' . htmlspecialchars($turf['name']) . '</p>'
+          . '<p><b>Date &amp; Slot:</b> ' . htmlspecialchars($date) . ' | ' . htmlspecialchars($slot['slot_label']) . '</p>'
+          . '<p><b>Fee:</b> ৳' . number_format((float)$turf['price_per_hour']) . '</p>'
+          . '</div>';
+    [$mailSent] = send_brevo_mail($u['email'], 'TurfZone Booking Confirmation #' . $id, $html);
+    $cfg = require __DIR__ . '/../config/smtp.php';
+    if (!empty($cfg['admin_notify_email']) && filter_var($cfg['admin_notify_email'], FILTER_VALIDATE_EMAIL)) {
+        send_brevo_mail($cfg['admin_notify_email'], 'New Turf Booking #' . $id . ' - ' . $turf['name'], $html);
+    }
+}
 
-echo json_encode([
-    "status" => "success",
-    "message" => "Slot booked successfully!",
-    "booking" => $newBooking
+respond([
+    'status' => 'success',
+    'message' => $mailSent
+        ? 'Turf slot booked & Brevo confirmation email sent!'
+        : 'Your turf slot is booked successfully!',
+    'booking' => $new
 ]);
-?>

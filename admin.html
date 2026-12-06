@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TurfZone | Admin Control Panel</title>
+  <link rel="stylesheet" href="assets/css/style.css?v=6.0">
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-icon">⚽</span>
+      Turf<span>Zone</span>
+      <span class="portal-tag admin-tag">ADMIN PANEL</span>
+    </div>
+    <div class="top-actions">
+      <div id="topAdmin" class="top-user"></div>
+      <a href="index.html" class="nav-switch-link">👤 User Booking Page →</a>
+    </div>
+  </header>
+
+  <main class="wrapper">
+    <section id="adminAuthView" class="auth-shell">
+      <div class="auth-card auth-card-centered admin-border">
+        <div class="auth-card-top">
+          <span class="badge-pill admin-pill">🛡️ ADMINISTRATOR ACCESS</span>
+          <h2>Admin Control Login</h2>
+          <p class="muted">Sign in to manage playable booking slots, turf venues, customer bookings, and Profit &amp; Loss.</p>
+        </div>
+
+        <form id="adminLoginForm" class="auth-form">
+          <div class="form-group">
+            <label>Admin Email</label>
+            <input type="email" name="email" id="adminEmailInput" placeholder="admin@turfzone.local" required>
+          </div>
+          <div class="form-group">
+            <label>Admin Password</label>
+            <input type="password" name="password" id="adminPassInput" placeholder="Enter admin password" required>
+          </div>
+          <button type="submit" class="btn primary admin-btn full">Sign In to Admin Panel</button>
+
+          <div class="demo-box">
+            <div class="demo-box-header">
+              <span>🔑 Default Admin Credentials</span>
+              <button type="button" class="btn-mini" onclick="fillAdminCredentials()">Auto-fill</button>
+            </div>
+            <p>Email: <code>admin@turfzone.local</code></p>
+            <p>Password: <code>Admin@12345</code></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="adminDashboardView" class="hidden">
+      <div class="welcome-row">
+        <div>
+          <p class="eyebrow" style="color:#38bdf8">ADMINISTRATION &amp; CAPACITY CONTROL</p>
+          <h1>Admin Control Center</h1>
+          <p class="muted">Increase or decrease user booking slots &amp; capacity, and monitor who booked which slot and when.</p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button type="button" class="btn outline" onclick="window.print()">🖨️ Print Report</button>
+          <button id="adminLogoutBtn" class="btn outline">Log Out</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="adminStats"></div>
+
+      <div class="admin-grid">
+        <section class="card highlight-admin-card">
+          <div class="section-head">
+            <div>
+              <h2>⏰ Control User Booking Slots &amp; Capacity</h2>
+              <p class="muted">Add new time slots or increase/decrease how many bookings users can make per slot on the User Page.</p>
+            </div>
+          </div>
+
+          <form id="addSlotForm" class="slot-manage-form">
+            <div class="field">
+              <label>New Time Slot Label</label>
+              <input name="slot_label" placeholder="e.g. 10:00 PM - 11:00 PM" required>
+            </div>
+            <div class="field">
+              <label>Max Bookings Allowed</label>
+              <input name="max_capacity" type="number" min="1" max="50" value="1" required>
+            </div>
+            <button type="submit" class="btn primary admin-btn">+ Add Slot</button>
+          </form>
+
+          <div class="table-wrap" style="margin-top:16px">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Time Slot</th>
+                  <th>Max Bookings Allowed (Per Turf)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminSlotsBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>🏟️ Manage Turf Venues &amp; Rates</h2>
+              <p class="muted">Add more turfs (each new turf adds a full set of bookable slots for users) or adjust prices.</p>
+            </div>
+          </div>
+
+          <form id="addTurfForm" class="turf-manage-form">
+            <div class="field">
+              <label>Turf Name</label>
+              <input name="name" placeholder="e.g. Champions Arena" required>
+            </div>
+            <div class="field">
+              <label>Location</label>
+              <input name="location" placeholder="e.g. Banani" required>
+            </div>
+            <div class="field">
+              <label>Sport Type</label>
+              <input name="sport_type" placeholder="e.g. Football (7v7)" required>
+            </div>
+            <div class="field">
+              <label>Rate/Hr (৳)</label>
+              <input name="price_per_hour" type="number" min="100" step="50" placeholder="2200" required>
+            </div>
+            <button type="submit" class="btn primary admin-btn">+ Add Turf</button>
+          </form>
+
+          <div class="table-wrap" style="margin-top:16px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Turf Arena</th>
+                  <th>Location</th>
+                  <th>Rate (৳/hr)</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminTurfsBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>📋 Live Customer Bookings (Who Booked &amp; When)</h2>
+            <p class="muted">Real-time list of every booking placed from the User Page, including player name, phone, match date, slot, and exact booking timestamp.</p>
+          </div>
+          <button type="button" class="btn outline" onclick="loadAdmin()">🔄 Refresh Bookings</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Customer / Player</th>
+                <th>Phone</th>
+                <th>Turf Venue</th>
+                <th>Match Date</th>
+                <th>Time Slot</th>
+                <th>Booked Time (When)</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Manage</th>
+              </tr>
+            </thead>
+            <tbody id="adminBookingsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card pnl-card">
+        <div class="section-head">
+          <div>
+            <h2>📊 Profit &amp; Loss Statement (P&amp;L)</h2>
+            <p class="muted">Financial summary across confirmed user bookings and operating expenses.</p>
+          </div>
+          <span id="pnlStatusBadge" class="pnl-badge">NET PROFIT</span>
+        </div>
+
+        <div class="pnl-grid">
+          <div class="pnl-box income-box">
+            <span class="pnl-label">Total Booking Income (Revenue)</span>
+            <strong id="pnlIncome">৳0</strong>
+            <small id="pnlConfirmedCount">0 confirmed bookings</small>
+          </div>
+          <div class="pnl-box expense-box">
+            <span class="pnl-label">Total Operating Expenses</span>
+            <strong id="pnlExpense">৳0</strong>
+            <small id="pnlExpenseCount">0 expense entries</small>
+          </div>
+          <div class="pnl-box net-box" id="pnlNetBox">
+            <span class="pnl-label" id="pnlNetLabel">Net Profit / Loss</span>
+            <strong id="pnlNetAmount">৳0</strong>
+            <small id="pnlMargin">Profit Margin: 0%</small>
+          </div>
+        </div>
+
+        <div class="pnl-bar-wrap">
+          <div class="pnl-bar-labels">
+            <span>Income vs Expense Ratio</span>
+            <span id="pnlRatioText">0% Income / 0% Expense</span>
+          </div>
+          <div class="pnl-bar">
+            <div id="pnlIncomeBar" class="pnl-bar-inc" style="width:50%"></div>
+            <div id="pnlExpenseBar" class="pnl-bar-exp" style="width:50%"></div>
+          </div>
+        </div>
+
+        <div class="pnl-breakdown-grid">
+          <div>
+            <h3 class="section-title">Revenue Breakdown by Turf</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Turf Venue</th>
+                    <th>Bookings</th>
+                    <th>Income</th>
+                  </tr>
+                </thead>
+                <tbody id="turfRevenueBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 class="section-title">Expense Breakdown by Category</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Entries</th>
+                    <th>Total Cost</th>
+                  </tr>
+                </thead>
+                <tbody id="categoryExpenseBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="admin-grid">
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>💸 Operating Expenses Ledger</h2>
+              <p class="muted">Record maintenance, electricity, staff salaries, and equipment costs.</p>
+            </div>
+          </div>
+          <form id="expenseForm" class="expense-form">
+            <div class="field">
+              <label>Expense Title</label>
+              <input name="title" placeholder="e.g. Floodlight bill" required>
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select name="category">
+                <option>Maintenance</option>
+                <option>Utility bill</option>
+                <option>Staff salary</option>
+                <option>Equipment</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Amount (৳)</label>
+              <input name="amount" type="number" min="1" step="0.01" placeholder="500" required>
+            </div>
+            <div class="field">
+              <label>Date</label>
+              <input name="date" type="date" required>
+            </div>
+            <button type="submit" class="btn primary admin-btn">+ Add</button>
+          </form>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Expense</th>
+                  <th>Category</th>
+                  <th>Amount</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="expensesBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-head">
+            <div>
+              <h2>✉️ SMTP Mailer Status &amp; Test</h2>
+              <p class="muted" id="smtpStatusText">Checking SMTP configuration in <code>config/smtp.php</code>...</p>
+            </div>
+          </div>
+          <form id="smtpTestForm" class="slot-manage-form" style="margin-bottom:18px">
+            <div class="field" style="grid-column: span 2">
+              <label>Send Test Email To</label>
+              <input type="email" name="to_email" id="smtpTestEmail" placeholder="test-recipient@example.com" required>
+            </div>
+            <button type="submit" class="btn primary admin-btn">Send Test</button>
+          </form>
+
+          <h3 class="section-title" style="margin-top:6px">👥 Registered Users</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="assets/js/admin.js?v=6.0"></script>
+</body>
+</html>
